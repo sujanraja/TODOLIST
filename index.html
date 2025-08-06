@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>To-Do List with Export/Import</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f0f0;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #2c3e50;
+        }
+
+        .section {
+            background: #fff;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 10px;
+            width: 95%;
+            max-width: 700px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .section h2 {
+            color: #2980b9;
+        }
+
+        input[type="text"], input[type="time"] {
+            padding: 10px;
+            font-size: 16px;
+            margin: 5px;
+            width: 45%;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            padding: 10px 15px;
+            font-size: 16px;
+            margin-top: 10px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 15px;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ccc;
+            word-break: break-word;
+            vertical-align: top;
+            text-align: left;
+        }
+
+        #tableWithTime th:nth-child(1),
+        #tableWithTime td:nth-child(1) {
+            width: 60%;
+        }
+
+        #tableWithTime th:nth-child(2),
+        #tableWithTime td:nth-child(2) {
+            width: 25%;
+        }
+
+        #tableWithTime th:nth-child(3),
+        #tableWithTime td:nth-child(3),
+        #tableWithoutTime th:nth-child(2),
+        #tableWithoutTime td:nth-child(2) {
+            width: 15%;
+            text-align: center;
+        }
+
+        #tableWithoutTime th:nth-child(1),
+        #tableWithoutTime td:nth-child(1) {
+            width: 85%;
+        }
+
+        .done {
+            text-decoration: line-through;
+            color: gray;
+        }
+
+        .counter {
+            margin-top: 10px;
+            color: #555;
+        }
+
+        .delete-btn {
+            background-color: red;
+            color: white;
+            border: none;
+            padding: 5px 8px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .top-buttons {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📝 To-Do List with Export/Import</h1>
+
+    <div id="currentDate" style="margin-bottom: 10px; font-size: 18px; color: #333;"></div>
+
+    <!-- Export/Import Section -->
+    <div class="top-buttons">
+        <button onclick="exportTasks()">📤 Export Tasks</button>
+        <input type="file" id="importFile" accept=".json" onchange="importTasks()" />
+    </div>
+
+    <!-- With Time Section -->
+    <div class="section">
+        <h2>Tasks With Time 🕒</h2>
+        <input type="text" id="taskWithTime" placeholder="Enter task">
+        <input type="time" id="taskTime">
+        <br>
+        <button onclick="addTask(true)">Add With Time</button>
+        <div class="counter" id="countWithTime">Total: 0</div>
+        <table id="tableWithTime">
+            <tr>
+                <th>Task</th>
+                <th>Time</th>
+                <th>Delete</th>
+            </tr>
+        </table>
+    </div>
+
+    <!-- Without Time Section -->
+    <div class="section">
+        <h2>Tasks Without Time 📌</h2>
+        <input type="text" id="taskWithoutTime" placeholder="Enter task">
+        <br>
+        <button onclick="addTask(false)">Add Without Time</button>
+        <div class="counter" id="countWithoutTime">Total: 0</div>
+        <table id="tableWithoutTime">
+            <tr>
+                <th>Task</th>
+                <th>Delete</th>
+            </tr>
+        </table>
+    </div>
+
+    <script>
+        let tasksWithTime = JSON.parse(localStorage.getItem("tasksWithTime")) || [];
+        let tasksWithoutTime = JSON.parse(localStorage.getItem("tasksWithoutTime")) || [];
+
+        function saveTasks() {
+            localStorage.setItem("tasksWithTime", JSON.stringify(tasksWithTime));
+            localStorage.setItem("tasksWithoutTime", JSON.stringify(tasksWithoutTime));
+        }
+
+        function renderTasks() {
+            const tableWith = document.getElementById("tableWithTime");
+            const tableWithout = document.getElementById("tableWithoutTime");
+
+            tableWith.innerHTML = `
+                <tr>
+                    <th>Task</th>
+                    <th>Time</th>
+                    <th>Delete</th>
+                </tr>
+            `;
+
+            tableWithout.innerHTML = `
+                <tr>
+                    <th>Task</th>
+                    <th>Delete</th>
+                </tr>
+            `;
+
+            tasksWithTime.forEach((task, index) => {
+                const row = tableWith.insertRow();
+                const taskCell = row.insertCell(0);
+                const timeCell = row.insertCell(1);
+                const deleteCell = row.insertCell(2);
+
+                taskCell.textContent = task.text;
+                timeCell.textContent = task.time || "--";
+
+                if (task.done) {
+                    taskCell.classList.add("done");
+                    timeCell.classList.add("done");
+                }
+
+                row.onclick = () => {
+                    tasksWithTime[index].done = !tasksWithTime[index].done;
+                    saveTasks();
+                    renderTasks();
+                };
+
+                const btn = document.createElement("button");
+                btn.textContent = "🗑";
+                btn.className = "delete-btn";
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    tasksWithTime.splice(index, 1);
+                    saveTasks();
+                    renderTasks();
+                };
+                deleteCell.appendChild(btn);
+            });
+
+            tasksWithoutTime.forEach((task, index) => {
+                const row = tableWithout.insertRow();
+                const taskCell = row.insertCell(0);
+                const deleteCell = row.insertCell(1);
+
+                taskCell.textContent = task.text;
+
+                if (task.done) {
+                    taskCell.classList.add("done");
+                }
+
+                row.onclick = () => {
+                    tasksWithoutTime[index].done = !tasksWithoutTime[index].done;
+                    saveTasks();
+                    renderTasks();
+                };
+
+                const btn = document.createElement("button");
+                btn.textContent = "🗑";
+                btn.className = "delete-btn";
+                btn.onclick = (e) => {
+                    e.stopPropagation();
+                    tasksWithoutTime.splice(index, 1);
+                    saveTasks();
+                    renderTasks();
+                };
+                deleteCell.appendChild(btn);
+            });
+
+            document.getElementById("countWithTime").textContent = `Total: ${tasksWithTime.length}`;
+            document.getElementById("countWithoutTime").textContent = `Total: ${tasksWithoutTime.length}`;
+        }
+
+        function addTask(withTime) {
+            if (withTime) {
+                const text = document.getElementById("taskWithTime").value.trim();
+                const time = document.getElementById("taskTime").value;
+                if (text === "") return;
+
+                tasksWithTime.push({ text, time, done: false });
+                document.getElementById("taskWithTime").value = "";
+                document.getElementById("taskTime").value = "";
+            } else {
+                const text = document.getElementById("taskWithoutTime").value.trim();
+                if (text === "") return;
+
+                tasksWithoutTime.push({ text, done: false });
+                document.getElementById("taskWithoutTime").value = "";
+            }
+
+            saveTasks();
+            renderTasks();
+        }
+
+        function exportTasks() {
+            const data = {
+                withTime: tasksWithTime,
+                withoutTime: tasksWithoutTime
+            };
+
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "todo_tasks.json";
+            a.click();
+
+            URL.revokeObjectURL(url);
+        }
+
+        function importTasks() {
+            const fileInput = document.getElementById("importFile");
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    tasksWithTime = data.withTime || [];
+                    tasksWithoutTime = data.withoutTime || [];
+                    saveTasks();
+                    renderTasks();
+                    alert("✅ Tasks imported successfully!");
+                } catch (err) {
+                    alert("❌ Invalid JSON file");
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 🕒 Daily Auto Delete Logic
+const todayDate = new Date().toISOString().slice(0, 10); // "YYYY-MM-DD"
+const savedDate = localStorage.getItem("savedDate");
+
+// If date changed, ask to export, then delete
+if (savedDate && savedDate !== todayDate) {
+    const shouldExport = confirm("🗓 New day detected. Do you want to export yesterday’s tasks before deleting?");
+    if (shouldExport) {
+        exportTasks(); // auto download
+    }
+    // Clear tasks
+    tasksWithTime = [];
+    tasksWithoutTime = [];
+    localStorage.removeItem("tasksWithTime");
+    localStorage.removeItem("tasksWithoutTime");
+    alert("✅ All tasks from yesterday have been cleared.");
+}
+
+// Always save today’s date
+localStorage.setItem("savedDate", todayDate);
+
+// 🗓 Show Current Date
+function showCurrentDate() {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const today = new Date();
+    const dateString = today.toLocaleDateString("en-US", options);
+    document.getElementById("currentDate").textContent = `📅 Today is ${dateString}`;
+}
+
+showCurrentDate();
+
+// Then render
+renderTasks();
+
+    </script>
+</body>
+</html>
